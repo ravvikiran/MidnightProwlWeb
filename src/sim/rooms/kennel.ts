@@ -79,7 +79,7 @@ export class KennelWorld extends RoomWorld {
       }
     }
     if (this.drinking) {
-      if (!p.alive) this.drinking = null;
+      if (!p.alive || p.state === "hurt") this.drinking = null;
       else {
         this.drinkTimer += STEP;
         if (this.drinkTimer >= KENNEL.DRINK_TIME) {
@@ -122,7 +122,7 @@ export class KennelWorld extends RoomWorld {
       if (dog.state === "sleeping") d.push({ k: "text", x: dog.x + 26, y: dog.y - 40, text: "z", size: 28, color: "#b3b8cc" });
     }
     if (this.drinking) d.push({ k: "rect", x: this.player.x - 30, y: this.player.y - 50, w: 60 * Math.min(1, this.drinkTimer / KENNEL.DRINK_TIME), h: 8, color: 0x4de666 });
-    d.push(this.playerDrawable());
+    d.push(...this.playerDrawables());
     return d;
   }
 }

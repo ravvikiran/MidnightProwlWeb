@@ -204,7 +204,7 @@ export class LoveWorld extends World {
     d.push({ k: "sprite", key: "cupid", x: 1870, y: 250, w: 48, h: 48, fallback: 0xffccdd, shape: "heart", flipX: true });
     if (this.gift) d.push({ k: "rect", x: this.gift.x - 14, y: this.gift.y - 14, w: 28, h: 28, color: 0xff66b3 }, { k: "rect", x: this.gift.x - 3, y: this.gift.y - 14, w: 6, h: 28, color: 0xffd900 });
     d.push({ k: "sprite", key: "felicia", x: LOVE.FELICIA_X, y: this.feliciaY, w: 64, h: 64, fallback: 0xff66b3, shape: "cat" });
-    d.push(this.playerDrawable());
+    d.push(...this.playerDrawables());
     if (this.giftHeld) d.push({ k: "rect", x: this.player.x - 10, y: this.player.y - 46, w: 20, h: 20, color: 0xff66b3 });
     return d;
   }

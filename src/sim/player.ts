@@ -9,10 +9,14 @@ export interface InputState {
   jump: boolean; // pressed this step (edge)
   action: boolean; // pressed this step (edge)
   down: boolean; // held
+  /** Jump button is held. Omitted means full-height jumps (tests, scripted input). */
+  jumpHeld?: boolean;
 }
 
 export const NO_INPUT: InputState = { x: 0, y: 0, jump: false, action: false, down: false };
 
+export type EmoteKind = "none" | "happy" | "eat" | "hurt" | "sleep" | "scared";
+export interface Emote { kind: EmoteKind; time: number }
 export type PlayerState = "idle" | "walk" | "run" | "jump" | "fall" | "swim" | "action" | "hurt" | "dead" | "held";
 
 const moveToward = (v: number, target: number, maxDelta: number): number =>
@@ -33,6 +37,12 @@ export class Player {
   private invulnTimer = 0;
   private jumpBuffer = 0;
   private downHeld = 0;
+  private coyote = 0;
+  private jumpAge = 0;
+  /** Presentation only: seconds since landing (squash) and the current emote. */
+  landSquash = 0;
+  emote: Emote = { kind: "none", time: 0 };
+  idleTime = 0;
   /** True once the death animation has finished: the world reports a lost life. */
   deathFinished = false;
 
@@ -47,8 +57,7 @@ export class Player {
   get visible(): boolean { return !this.invulnerable || (this.invulnTimer % 0.2) >= 0.1; }
 
   step(dt: number, input: InputState, platforms: readonly Platform[]): void {
-    // The original kept a jump press alive for 0.05 s; keep the same small buffer.
-    if (input.jump) this.jumpBuffer = 0.05;
+    if (input.jump) this.jumpBuffer = PLAYER.JUMP_BUFFER;
     const jump = this.jumpBuffer > 0;
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
 
@@ -62,6 +71,14 @@ export class Player {
       if (this.state !== "dead") this.enter("fall");
     }
 
+    if (this.body.onFloor) this.coyote = PLAYER.COYOTE;
+    else this.coyote = Math.max(0, this.coyote - dt);
+    this.landSquash = Math.max(0, this.landSquash - dt);
+    if (this.emote.kind !== "none") {
+      this.emote.time -= dt;
+      if (this.emote.time <= 0) this.emote = { kind: "none", time: 0 };
+    }
+    this.idleTime = this.state === "idle" && input.x === 0 ? this.idleTime + dt : 0;
     switch (this.state) {
       case "idle": this.idle(dt, input, jump, platforms); break;
       case "walk": this.walk(dt, input, jump, platforms); break;
@@ -140,6 +157,13 @@ export class Player {
     const b = this.body;
     this.gravity(dt);
     if (input.x !== 0) b.vx = moveToward(b.vx, input.x * PLAYER.WALK, accel * dt);
+    // Coyote time: a short grace to still jump after leaving a ledge.
+    if (this.state === "fall" && this.coyote > 0 && this.jumpBuffer > 0 && b.vy >= 0 && !b.dropping) {
+      this.doJump(Math.abs(b.vx) > PLAYER.WALK, Math.sign(b.vx));
+      return;
+    }
+    this.jumpAge += dt;
+    if (this.state === "jump" && input.jumpHeld === false && this.jumpAge >= PLAYER.JUMP_CUT_AFTER && b.vy < PLAYER.JUMP_CUT_VY) b.vy = PLAYER.JUMP_CUT_VY;
     const fallSpeed = b.vy;
     moveBody(b, dt, platforms);
     if (this.state === "jump") {
@@ -156,6 +180,7 @@ export class Player {
   }
 
   private land(fallSpeed: number, input: InputState): void {
+    this.landSquash = Math.min(0.18, 0.06 + Math.max(0, fallSpeed) / 4000);
     this.events.emit({ type: "land", x: this.x, y: this.y + PLAYER.H / 2, speed: fallSpeed });
     this.enter(input.x !== 0 ? "walk" : "idle");
   }
@@ -226,6 +251,8 @@ export class Player {
   private doJump(running: boolean, dir = 0): void {
     const b = this.body;
     this.jumpBuffer = 0;
+    this.coyote = 0;
+    this.jumpAge = 0;
     this.enter("jump");
     b.vy = running ? PLAYER.RUN_JUMP : PLAYER.STAND_JUMP;
     if (running) b.vx = dir * PLAYER.RUN * PLAYER.RUN_JUMP_H_BOOST;
@@ -244,6 +271,7 @@ export class Player {
   takeDamage(): boolean {
     if (this.invulnerable || this.state === "dead") return false;
     this.events.emit({ type: "hurt", x: this.x, y: this.y });
+    this.setEmote("hurt", 1.0);
     this.hurtTimer = PLAYER.HURT_TIME;
     this.body.vx = this.facingRight ? -PLAYER.HURT_KNOCK_X : PLAYER.HURT_KNOCK_X;
     this.body.vy = PLAYER.HURT_KNOCK_Y;
@@ -255,6 +283,7 @@ export class Player {
   die(cause: string): boolean {
     if (this.state === "dead") return false;
     this.events.emit({ type: "die", x: this.x, y: this.y, cause });
+    this.setEmote("scared", 1.0);
     this.deadTimer = PLAYER.DEAD_TIME;
     this.body.vx = 0;
     this.body.vy = PLAYER.DEAD_POP_Y;
@@ -263,6 +292,10 @@ export class Player {
     return true;
   }
 
+  /** Show a short expression above Freddy (and pick the matching pose). */
+  setEmote(kind: EmoteKind, seconds: number): void {
+    this.emote = { kind, time: seconds };
+  }
   startAction(duration: number): void {
     this.actionTimer = duration;
     this.enter("action");

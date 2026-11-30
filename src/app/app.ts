@@ -23,7 +23,7 @@ const MAX_STEPS_PER_FRAME = 5;
 const FADE_MS = 200;
 
 const OBJECTIVE_HINT: Record<RoomId, string> = {
-  cheese: "Catch 4 mice. Action hops to a neighbouring hole.",
+  cheese: "Catch 4 mice. Stand under a hole and press Action to pounce.",
   library: "Grab the 3 plants on the bookcase. Mind the spider!",
   kennel: "Drink from every bowl (Action). Don't wake the dogs!",
   aquarium: "Jump into the bowl and eat 12 fish. Surface for air!",

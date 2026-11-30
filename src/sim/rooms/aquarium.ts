@@ -152,7 +152,7 @@ export class AquariumWorld extends RoomWorld {
       for (const f of this.fish) if (f.alive) d.push({ k: "sprite", key: "fish", x: f.x, y: f.y, w: 42, h: 42, fallback: 0xff9933, shape: "fish", flipX: f.vx < 0 });
       for (const e of this.eels) d.push({ k: "sprite", key: "eel", x: e.x, y: e.y, w: 70, h: 24, fallback: 0x66ff33, shape: "eel", flipX: e.vx < 0 });
     }
-    d.push(this.playerDrawable());
+    d.push(...this.playerDrawables());
     return d;
   }
 }

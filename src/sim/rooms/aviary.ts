@@ -119,7 +119,7 @@ export class AviaryWorld extends RoomWorld {
     } else if (this.phase === "chase") {
       d.push({ k: "sprite", key: "bird", x: this.bird.x, y: this.bird.y, w: 48, h: 48, fallback: 0x33cc33, shape: "bird", flipX: this.bird.dir < 0 });
     }
-    d.push(...this.hazardDrawables(), this.playerDrawable());
+    d.push(...this.hazardDrawables(), ...this.playerDrawables());
     return d;
   }
 }

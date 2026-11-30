@@ -25,6 +25,7 @@ const IMAGES: Record<string, string> = {
   potted_plant: "sprites/environments/potted_plant.png",
   sleeping_cat: "sprites/environments/sleeping_cat.png",
   crate: "sprites/environments/crate.png",
+  cat_pose_wash: "sprites/entities/cat_pose_wash.png",
   // sprites/ui/heart_full.png is not a heart in the source art, so Love Game hearts are drawn.
 };
 for (let i = 0; i < 10; i++) {
@@ -160,7 +161,7 @@ export class PlayScene extends Phaser.Scene {
   /** Returns false when the art is missing (caller draws the fallback shape). */
   private drawSprite(d: Extract<Drawable, { k: "sprite" }>): boolean {
     let key = d.key;
-    if (ANIMATED.has(key)) key = `${key}_${Math.floor(this.elapsed * 8) % 10}`;
+    if (ANIMATED.has(key)) key = `${key}_${Math.floor(this.elapsed * (d.fps ?? 8)) % 10}`;
     if (!this.textureOk(key)) return false;
     let img = this.images[this.used.i];
     if (!img) {
@@ -169,7 +170,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.used.i += 1;
     if (img.texture.key !== key) img.setTexture(key);
-    img.setPosition(d.x, d.y).setDisplaySize(d.w, d.h).setFlipX(d.flipX === true).setAlpha(d.alpha ?? 1).setVisible(true).setDepth(this.used.depth++);
+    img.setPosition(d.x, d.y).setDisplaySize(d.w, d.h).setFlipX(d.flipX === true).setRotation(d.rot ?? 0).setAlpha(d.alpha ?? 1).setVisible(true).setDepth(this.used.depth++);
     if (d.tint !== undefined) img.setTint(d.tint);
     else img.clearTint();
     return true;

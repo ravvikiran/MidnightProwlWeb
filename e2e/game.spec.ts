@@ -4,7 +4,8 @@ import { type Page, expect, test } from "@playwright/test";
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    // Headless Chrome has no audio device and sometimes logs this; it is not an app error.
+    if (m.type() === "error" && !m.text().includes("AudioContext encountered an error from the audio device")) errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(String(e)));
   return errors;

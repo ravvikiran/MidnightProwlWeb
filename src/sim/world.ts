@@ -18,7 +18,7 @@ export type Outcome =
 export type Drawable =
   | { k: "rect"; x: number; y: number; w: number; h: number; color: number; alpha?: number; line?: number }
   | { k: "circle"; x: number; y: number; r: number; color: number; alpha?: number; line?: number }
-  | { k: "sprite"; key: string; x: number; y: number; w: number; h: number; fallback: number; flipX?: boolean; alpha?: number; tint?: number; shape?: FallbackShape }
+  | { k: "sprite"; key: string; x: number; y: number; w: number; h: number; fallback: number; flipX?: boolean; alpha?: number; tint?: number; shape?: FallbackShape; rot?: number; sx?: number; sy?: number; fps?: number }
   | { k: "text"; x: number; y: number; text: string; size: number; color: string; alpha?: number };
 
 export type FallbackShape = "cat" | "dog" | "mouse" | "spider" | "fish" | "eel" | "bird" | "broom" | "heart" | "box" | "plant" | "bowl";
@@ -54,6 +54,10 @@ export abstract class World {
     this.time += STEP;
     this.player.step(STEP, input, this.platforms);
     this.update(input);
+    for (const e of this.events.peek()) {
+      if (e.type === "catch") this.player.setEmote("eat", 0.8);
+      else if (e.type === "giftDelivered") this.player.setEmote("happy", 1.2);
+    }
     if (this.player.deathFinished && !this.finished) this.outcome = { type: "lifeLost" };
   }
 
@@ -63,18 +67,58 @@ export abstract class World {
     return {};
   }
 
-  /** Freddy as a drawable (sprite with a drawn-cat fallback). */
-  protected playerDrawable(): Drawable {
+  /** Freddy as drawables: a sprite whose pose, lean, stretch and speech bubble follow his state. */
+  protected playerDrawables(): Drawable[] {
     const p = this.player;
-    const dead = p.state === "dead";
-    return {
-      k: "sprite", key: "freddy", x: p.x, y: p.y, w: 64, h: 64, fallback: 0x00ffff, shape: "cat",
-      flipX: !p.facingRight, alpha: p.visible ? 1 : 0.35, ...(dead ? { tint: 0xff6666 } : {}),
-    };
+    const dir = p.facingRight ? 1 : -1;
+    const W = 64;
+    const H = 64;
+    let rot = 0;
+    let sx = 1;
+    let sy = 1;
+    let fps = 8;
+    let key = "freddy";
+    let tint: number | undefined;
+    switch (p.state) {
+      case "idle": {
+        const breathe = Math.sin(this.time * 3) * 0.025;
+        sy = 1 + breathe;
+        sx = 1 - breathe;
+        fps = 6;
+        if (p.idleTime > 6) { sy *= 0.92; fps = 3; }
+        break;
+      }
+      case "walk": rot = Math.sin(p.moveTime * 18) * 0.07; fps = 12; break;
+      case "run": rot = 0.16 * dir + Math.sin(p.moveTime * 26) * 0.04; sx = 1.08; sy = 0.95; fps = 16; break;
+      case "jump": sy = 1.18; sx = 0.88; rot = 0.1 * dir; fps = 4; break;
+      case "fall": sy = 1.08; sx = 0.94; rot = -0.12 * dir; fps = 4; break;
+      case "swim": rot = Math.max(-0.5, Math.min(0.5, (p.body.vy / 250) * 0.5)) * dir; fps = 10; break;
+      case "hurt": rot = Math.sin(this.time * 60) * 0.18; tint = 0xff7777; break;
+      case "dead": rot = Math.PI / 2 * dir; tint = 0xff6666; break;
+      case "action": sy = 0.9; sx = 1.1; break;
+      default: break;
+    }
+    if (p.landSquash > 0 && p.state !== "dead") {
+      sy = 1 - p.landSquash * 1.4;
+      sx = 1 + p.landSquash * 1.4;
+    }
+    if (p.emote.kind === "eat") key = "cat_pose_wash";
+    if (p.emote.kind === "happy" && p.state !== "jump") sy *= 1 + Math.abs(Math.sin(this.time * 14)) * 0.08;
+    const out: Drawable[] = [{
+      k: "sprite", key, x: p.x, y: p.y + (H / 2) * (1 - sy), w: W * sx, h: H * sy, fallback: 0x00ffff, shape: "cat",
+      flipX: !p.facingRight, alpha: p.visible ? 1 : 0.35, rot, fps, ...(tint !== undefined ? { tint } : {}),
+    }];
+    const bubble =
+      p.emote.kind === "eat" ? { text: "Yum!", color: "#ffd900" }
+      : p.emote.kind === "happy" ? { text: "\u2665", color: "#ff66b3" }
+      : p.emote.kind === "hurt" ? { text: "!", color: "#ff4d4d" }
+      : p.emote.kind === "scared" ? { text: "!?", color: "#ff4d4d" }
+      : p.state === "idle" && p.idleTime > 6 ? { text: "Zzz", color: "#80ccff" }
+      : null;
+    if (bubble && p.visible) out.push({ k: "text", x: p.x + 30 * dir, y: p.y - 52 - Math.sin(this.time * 6) * 3, text: bubble.text, size: 30, color: bubble.color });
+    return out;
   }
-}
-
-/** Shared minigame rules [src] minigame_room_base.gd. */
+}/** Shared minigame rules [src] minigame_room_base.gd. */
 export abstract class RoomWorld extends World {
   abstract readonly room: RoomId;
   abstract readonly objectiveLabel: string;

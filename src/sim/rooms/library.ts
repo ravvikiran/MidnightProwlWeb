@@ -97,7 +97,7 @@ export class LibraryWorld extends RoomWorld {
     const s = this.spider;
     d.push({ k: "rect", x: s.x - 1, y: 0, w: 2, h: Math.max(0, s.y - LIBRARY.SPIDER_R), color: 0x888888, alpha: 0.6 });
     d.push({ k: "sprite", key: "spider", x: s.x, y: s.y, w: 54, h: 54, fallback: 0x333333, shape: "spider" });
-    d.push(...this.hazardDrawables(), this.playerDrawable());
+    d.push(...this.hazardDrawables(), ...this.playerDrawables());
     return d;
   }
 }

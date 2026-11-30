@@ -78,11 +78,16 @@ export class CheeseWorld extends RoomWorld {
     if (input.action && p.alive) {
       const from = this.nearestHole();
       if (from >= 0) {
-        const to = pick(this.rng, neighbours(from));
+        // [web] Pounce: a mouse in this hole is eaten at once; else lunge at a mouse in a
+        // neighbouring hole; else hop to a random neighbour (the Godot behaviour).
+        const here = this.mice.some((m) => m.hole === from);
+        const near = neighbours(from).find((n) => this.mice.some((m) => m.hole === n));
+        const to = here ? from : near ?? pick(this.rng, neighbours(from));
         const h = holePos(to);
         p.hold(h.x, h.y); // [web] stay inside the hole instead of falling out
         this.freddyHole = to;
         for (const m of this.mice) this.checkCatch(m);
+        if (this.finished) return;
       }
     }
     this.freddyHole = p.alive ? this.nearestHole() : -1;
@@ -102,6 +107,7 @@ export class CheeseWorld extends RoomWorld {
     if (m.hole < 0 || this.freddyHole < 0 || m.hole !== this.freddyHole || this.finished) return;
     const h = holePos(m.hole);
     m.hole = -1;
+    this.player.setEmote("eat", 0.8);
     this.events.emit({ type: "catch", x: h.x, y: h.y, what: "mouse" });
     this.completeObjective(h.x, h.y);
   }
@@ -122,7 +128,7 @@ export class CheeseWorld extends RoomWorld {
       const h = holePos(m.hole);
       d.push({ k: "sprite", key: "mouse", x: h.x, y: h.y + 4, w: 42, h: 42, fallback: 0x999999, shape: "mouse" });
     }
-    d.push(...this.hazardDrawables(), this.playerDrawable());
+    d.push(...this.hazardDrawables(), ...this.playerDrawables());
     return d;
   }
 }

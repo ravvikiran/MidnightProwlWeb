@@ -15,8 +15,12 @@ export const PLAYER = {
   MAX_FALL: 600,
   WALK: 200,
   RUN: 350,
-  STAND_JUMP: -450,
-  RUN_JUMP: -520,
+  STAND_JUMP: -600, // [web] was -450 (Godot): felt tiny. Height now about 184 px
+  RUN_JUMP: -680, // [web] was -520. Height about 236 px
+  JUMP_CUT_VY: -220, // [web] releasing jump early caps the rise speed (variable height)
+  JUMP_CUT_AFTER: 0.06, // [web] a tap shorter than this still gets a small hop
+  COYOTE: 0.1, // [web] can still jump this long after walking off a ledge
+  JUMP_BUFFER: 0.12, // [web] jump pressed just before landing still counts
   RUN_JUMP_H_BOOST: 1.4,
   RUN_THRESHOLD: 0.3,
   AIR_ACCEL_RISING: 200,

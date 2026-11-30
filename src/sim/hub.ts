@@ -125,7 +125,10 @@ export class HubWorld extends World {
     if (!p.alive) return;
     const pr = bodyRect(p.body);
     this.windows.forEach((w, i) => {
-      const wr = { x: w.x - HUB.WIN_W / 2, y: w.y - HUB.WIN_H / 2, w: HUB.WIN_W, h: HUB.WIN_H };
+      // Open windows get a more forgiving entry zone than the drawn frame.
+      const pad = w.open ? 20 : 0;
+      // No padding below: Freddy standing on the sill must not already be inside the window.
+      const wr = { x: w.x - HUB.WIN_W / 2 - pad, y: w.y - HUB.WIN_H / 2 - pad, w: HUB.WIN_W + 2 * pad, h: HUB.WIN_H + pad };
       const touching = overlaps(pr, wr);
       if (!touching) {
         this.touchingClosed.delete(i);
@@ -141,11 +144,11 @@ export class HubWorld extends World {
         }
         return;
       }
-      // Enter an open window only while falling into it [src].
-      if (p.body.vy > 0) {
-        w.open = false;
-        this.outcome = { type: "enterWindow", felicia: w.felicia };
-      }
+      // [web] Touch an open window from any direction to enter it (the Godot build only allowed
+      // falling into it, which was almost impossible to hit).
+      w.open = false;
+      p.setEmote("happy", 1.0);
+      this.outcome = { type: "enterWindow", felicia: w.felicia };
     });
   }
 
@@ -211,7 +214,7 @@ export class HubWorld extends World {
     if (this.catPop) d.push({ k: "sprite", key: "enemy_cat", x: this.catPop.x, y: HUB.STREET - HUB.CAN_H - 22, w: 44, h: 40, fallback: 0x8844aa, shape: "cat" });
     for (const o of this.thrown) d.push({ k: "rect", x: o.x - 13, y: o.y - 13, w: 26, h: 26, color: 0x996633 });
     if (this.dog) d.push({ k: "sprite", key: "dog", x: this.dog.x, y: HUB.STREET - HUB.DOG_H / 2, w: 70, h: 46, fallback: 0xcc6619, shape: "dog", flipX: this.dog.dir < 0 });
-    d.push(this.playerDrawable());
+    d.push(...this.playerDrawables());
     return d;
   }
 }

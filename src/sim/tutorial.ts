@@ -65,7 +65,7 @@ export const TUTORIAL_STEPS: readonly TutorialStepData[] = [
   },
   {
     title: "Entering Windows",
-    description: "Open windows glow blue. Jump INTO them\nwhile falling downward to enter a room.",
+    description: "Open windows glow blue. Jump into them\nto enter a room.",
     action: "Jump into the open window!",
     showControls: true,
     goal: "enter_window",
@@ -213,7 +213,7 @@ export class TutorialWorld extends World {
         break;
       case "enter_window": {
         const W = TUTORIAL.WINDOW;
-        if (p.body.vy > 0 && overlaps(bodyRect(p.body), { x: W.x - W.w / 2, y: W.y - W.h / 2, w: W.w, h: W.h })) {
+        if (overlaps(bodyRect(p.body), { x: W.x - W.w / 2, y: W.y - W.h / 2, w: W.w, h: W.h })) {
           this.events.emit({ type: "sfx", name: "ui_confirm" });
           p.teleport(TUTORIAL.SPAWN.x, TUTORIAL.FLOOR - PLAYER.H / 2);
           p.enter("idle");
@@ -243,7 +243,7 @@ export class TutorialWorld extends World {
       if (p.tag === "ledge" || p.tag === "sill") d.push({ k: "rect", x: p.x, y: p.y, w: p.w, h: 12, color: 0x8a6a4a });
     }
     d.push({ k: "text", x: TUTORIAL.LEDGE.cx, y: TUTORIAL.LEDGE.top - 30, text: "Ledge", size: 28, color: "#ebf0ff" });
-    d.push(this.playerDrawable());
+    d.push(...this.playerDrawables());
     return d;
   }
 }

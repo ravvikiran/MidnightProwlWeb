@@ -43,3 +43,12 @@ keeps the rules and redesigns the geometry. `tests/levels.test.ts` proves every 
 Game feel, difficulty balance, and real-device behaviour (iOS Safari audio unlock and safe areas,
 Android Chrome vibration, gamepads) need a human playtest. In particular, Love Game cats track
 Freddy's x every frame at 150 px/s, as in Godot, so a cat is often waiting on the row above.
+
+
+## Playtest fixes
+- Jump heights raised (stand -450 to -600, run -520 to -680, about 184 and 236 px). Releasing jump early cuts the rise (variable height). Added 0.1 s coyote time and a 0.12 s jump buffer.
+- Open windows are entered on touch from any direction, with a 20 px larger entry zone (Godot required falling into them).
+- Cheese Maze: Action eats a mouse in Freddy's hole, else lunges at a mouse in a neighbouring hole, else hops randomly.
+- Freddy's pose follows his state (lean, stretch, landing squash, hurt shake, eat pose) and shows a speech bubble (Yum!, heart, !, Zzz).
+
+- Review pass: fixed duplicate music loop on fast track changes (audio.ts), stale banner timers after screen changes (dom.ts), kennel drinking continuing after a hit, tutorial window rule now matches the hub, and the hub window entry zone no longer reaches the sill.

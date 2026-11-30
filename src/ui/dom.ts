@@ -43,6 +43,7 @@ export function toast(message: string, kind: ToastKind = "info", icon?: string):
 
 let bannerQueue: { title: string; sub: string; icon: string; hold: number }[] = [];
 let bannerBusy = false;
+let bannerGen = 0; // bumped by clearBanners() so timers from cleared banners do nothing
 
 /** Slide-in banner (achievements, level up, room name). Queued so they never overlap. */
 export function banner(title: string, sub = "", icon = "", hold = 2.5): void {
@@ -52,6 +53,7 @@ export function banner(title: string, sub = "", icon = "", hold = 2.5): void {
 
 export function clearBanners(): void {
   bannerQueue = [];
+  bannerGen += 1;
   document.querySelectorAll(".banner").forEach((b) => b.remove());
   bannerBusy = false;
 }
@@ -70,11 +72,13 @@ function nextBanner(): void {
     b.sub ? h("div", { class: "small" }, b.sub) : null,
   );
   $("stage").append(el);
+  const gen = bannerGen;
   window.setTimeout(() => {
+    if (gen !== bannerGen) return;
     el.classList.add("leaving");
     window.setTimeout(() => {
       el.remove();
-      nextBanner();
+      if (gen === bannerGen) nextBanner();
     }, 300);
   }, b.hold * 1000);
 }

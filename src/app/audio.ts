@@ -113,6 +113,7 @@ export class Audio {
     if (this.music?.key === key) return;
     void this.load(`music/${key}`).then((buf) => {
       if (this.wantedMusic !== key || !this.musicGain) return;
+      if (this.music?.key === key) return; // another pending call already started this track
       const now = ctx.currentTime;
       const old = this.music;
       if (old) {

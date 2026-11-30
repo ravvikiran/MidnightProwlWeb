@@ -30,6 +30,7 @@ export class Input {
   private touchY = 0;
   private touchJumpHeld = false;
   private padPrev: boolean[] = [];
+  private padJumpHeld = false;
   private padAxisX = 0;
   private padAxisY = 0;
   private padNavPrev = 0;
@@ -132,6 +133,7 @@ export class Input {
     const pads = typeof navigator.getGamepads === "function" ? navigator.getGamepads() : [];
     const pad = Array.from(pads).find((p) => p !== null && p.connected) ?? null;
     if (!pad) {
+      this.padJumpHeld = false;
       this.padAxisX = 0;
       this.padAxisY = 0;
       return;
@@ -150,6 +152,7 @@ export class Input {
     if (any) this.setKind("gamepad");
     this.padAxisX = x;
     this.padAxisY = y;
+    this.padJumpHeld = b(PAD.A);
     if (b(PAD.A) && !was(PAD.A)) {
       if (this.gameplayActive) this.jumpLatched = true;
       else this.emit("confirm");
@@ -179,6 +182,7 @@ export class Input {
       jump: this.jumpLatched,
       action: this.actionLatched,
       down: h(DOWN) || y > 0.7,
+      jumpHeld: h(JUMP) || this.touchJumpHeld || this.padJumpHeld,
     };
     this.jumpLatched = false;
     this.actionLatched = false;

@@ -20,19 +20,43 @@ function apexRise(running: boolean): number {
 }
 
 describe("Freddy physics", () => {
-  it("standing jump rises about 100 px (spec: 103 continuous, ~99.6 at 60 Hz)", () => {
+  it("standing jump rises about 179 px ([web] retuned from Godot's ~100 px)", () => {
     const h = apexRise(false);
-    expect(h).toBeGreaterThan(98);
-    expect(h).toBeLessThan(104);
+    expect(h).toBeGreaterThan(170);
+    expect(h).toBeLessThan(190);
   });
 
-  it("running jump rises about 134 px (spec: 138 continuous)", () => {
+  it("running jump rises about 230 px ([web] retuned from Godot's ~134 px)", () => {
     const h = apexRise(true);
-    expect(h).toBeGreaterThan(130);
-    expect(h).toBeLessThan(139);
+    expect(h).toBeGreaterThan(220);
+    expect(h).toBeLessThan(240);
   });
 
-  it("becomes RUN after 0.3 s of continuous movement", () => {
+  it("releasing jump early gives a shorter hop than holding it", () => {
+    const run = (held: boolean): number => {
+      const p = standOn([floor], floor, 0);
+      const y0 = p.y;
+      let minY = p.y;
+      for (let i = 0; i < 100; i++) {
+        p.step(STEP, input({ jump: i === 0, jumpHeld: i < 3 || held }), [floor]);
+        minY = Math.min(minY, p.y);
+      }
+      return y0 - minY;
+    };
+    const tap = run(false);
+    expect(tap).toBeGreaterThan(30);
+    expect(tap).toBeLessThan(run(true) * 0.5);
+  });
+  it("can still jump shortly after walking off a ledge (coyote time)", () => {
+    const l = rect(-100, 1000, 100, 200);
+    const p = standOn([l], l, -60);
+    let jumped = false;
+    for (let i = 0; i < 40 && !jumped; i++) {
+      p.step(STEP, input({ x: 1, jump: i === 8 }), [l]);
+      jumped = p.state === "jump";
+    }
+    expect(jumped).toBe(true);
+  });  it("becomes RUN after 0.3 s of continuous movement", () => {
     const p = standOn([floor], floor, 0);
     for (let i = 0; i < 17; i++) p.step(STEP, input({ x: 1 }), [floor]);
     expect(p.state).toBe("walk");
