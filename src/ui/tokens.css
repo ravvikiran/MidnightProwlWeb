@@ -1,0 +1,53 @@
+/* Design tokens (spec §12). Every text colour is >= 4.5:1 on every surface. */
+:root {
+  --c-success: #4de666;
+  --c-danger: #ff4d4d;
+  --c-warning: #ffb333;
+  --c-accent: #00ffff;
+  --c-gold: #ffd900;
+  --c-info: #80ccff;
+  --c-love: #ff8cc6;
+  --c-text: #ebf0ff;
+  --c-text-muted: #b3b8cc;
+  --c-surface-0: #050514;
+  --c-surface-1: rgba(20, 20, 38, 0.85);
+  --c-surface-2: rgba(38, 38, 51, 0.7);
+  --c-scrim: rgba(5, 5, 20, 0.75);
+  --c-border: rgba(235, 240, 255, 0.18);
+
+  /* Type: 12/14/16/18/20/24/32/48, scaled with the viewport, never below 16 for body text. */
+  --fs-xs: clamp(12px, 0.75vw + 6px, 14px);
+  --fs-s: clamp(14px, 0.8vw + 8px, 16px);
+  --fs-body: clamp(16px, 0.6vw + 11px, 18px);
+  --fs-l: clamp(18px, 0.8vw + 12px, 20px);
+  --fs-xl: clamp(20px, 1vw + 12px, 24px);
+  --fs-h2: clamp(24px, 1.6vw + 12px, 32px);
+  --fs-h1: clamp(32px, 3.2vw + 10px, 48px);
+
+  --sp-xs: 4px;
+  --sp-s: 8px;
+  --sp-m: 16px;
+  --sp-l: 24px;
+  --sp-xl: 32px;
+  --sp-xxl: 48px;
+
+  --r-s: 8px;
+  --r-l: 16px;
+
+  --t-fast: 150ms;
+  --t-med: 200ms;
+  --t-slow: 300ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+
+  --touch-min: 48px;
+  --focus-ring: 0 0 0 3px var(--c-surface-0), 0 0 0 6px var(--c-accent);
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+}
+
+.reduce-motion {
+  --t-fast: 0ms;
+  --t-med: 0ms;
+  --t-slow: 0ms;
+}
